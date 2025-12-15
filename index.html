@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Page Studios — Web Code Studio</title>
+  <style>
+    :root {
+      --bg: #0f1216;
+      --bg-alt: #141922;
+      --panel: #171c26;
+      --border: #243042;
+      --text: #e7eef8;
+      --muted: #9fb0c6;
+      --accent: #5cc8ff;
+      --accent-2: #9a7cff;
+      --danger: #ff7c7c;
+      --success: #6fd39b;
+      --shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    body[data-theme="light"] {
+      --bg: #f7f9fc;
+      --bg-alt: #ffffff;
+      --panel: #f0f4fb;
+      --border: #dbe4f0;
+      --text: #0c1a2a;
+      --muted: #496587;
+      --accent: #0077ff;
+      --accent-2: #6a4cff;
+      --danger: #d62828;
+      --success: #2ca36b;
+      --shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(135deg, var(--bg), var(--bg-alt));
+      color: var(--text);
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background:
+        linear-gradient(135deg, rgba(92,200,255,0.08), rgba(154,124,255,0.08)),
+        var(--panel);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      display: inline-grid; place-items: center;
+      width: 32px; height: 32px;
+      border: 2px double var(--accent);
+      color: var(--accent);
+      border-radius: 8px;
+      font-weight: 700;
+      text-shadow: 0 2px 12px rgba(92,200,255,0.4);
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; cursor: pointer;
+      transition: 150ms ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border: none; }
+    .btn.sm { padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+    .small { font-size: 12px; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .small input { transform: translateY(1px); }
+    .workspace {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 0; height: calc(100vh - 96px);
+    }
+    .pane { display: flex; flex-direction: column; min-width: 0; }
+    .editors { border-right: 1px solid var(--border); position: relative; }
+    .tabs {
+      display: flex; align-items: center; gap: 8px; padding: 8px;
+      border-bottom: 1px solid var(--border); background: var(--panel);
+    }
+    .tab {
+      padding: 8px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent; color: var(--text);
+      cursor: pointer; transition: 150ms ease;
+    }
+    .tab.active, .tab:hover { border-color: var(--accent); color: var(--accent); }
+    .spacer { flex: 1; }
+    .editor-toolbar, .preview-toolbar, .console-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .label { font-weight: 600; color: var(--muted); }
+    .editor-wrap { display: flex; flex-direction: column; height: 100%; }
+    .editor-wrap.hidden { display: none; }
+    textarea {
+      flex: 1; width: 100%; resize: none;
+      background: #0b0f14; color: #d7e7ff;
+      border: none; outline: none; padding: 12px 14px;
+      font: 13px/1.6 Consolas, Menlo, Monaco, "Courier New", monospace;
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+    body[data-theme="light"] textarea { background: #fff; color: #0c1a2a; }
+    .resizer.vertical {
+      position: absolute; right: -4px; top: 0; bottom: 0; width: 8px;
+      cursor: col-resize; background: transparent;
+    }
+    .resizer.vertical:hover { background: rgba(92,200,255,0.15); }
+    .preview-frame-wrap { flex: 1; display: grid; place-items: center; padding: 12px; }
+    #previewFrame {
+      width: 100%; height: 100%;
+      background: white; border: none; border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .console { border-top: 1px solid var(--border); background: var(--panel); }
+    .console-output {
+      height: 160px; overflow: auto; padding: 8px 12px; font: 12px/1.5 monospace;
+    }
+    .console-output .line { margin-bottom: 4px; white-space: pre-wrap; }
+    .console-output .info { color: var(--muted); }
+    .console-output .log { color: var(--text); }
+    .console-output .warn { color: #e0b84c; }
+    .console-output .error { color: var(--danger); }
+    .statusbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; border-top: 1px solid var(--border); background: var(--panel);
+    }
+    .status-right { display: flex; gap: 12px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .resizer.vertical { display: none; }
+      .preview-frame-wrap { height: 50vh; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">PS</span>
+      <strong>Web Code Studio</strong>
+    </div>
+    <nav class="actions">
+      <button id="newProject" class="btn">Nouveau</button>
+      <button id="saveProject" class="btn">Enregistrer</button>
+      <button id="runProject" class="btn primary">Exécuter</button>
+      <button id="downloadZip" class="btn">Télécharger ZIP</button>
+      <button id="importJSON" class="btn">Importer JSON</button>
+      <button id="exportJSON" class="btn">Exporter JSON</button>
+      <button id="toggleTheme" class="btn">Thème</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <section class="pane editors">
+      <div class="tabs">
+        <button class="tab active" data-target="html">index.html</button>
+        <button class="tab" data-target="css">styles.css</button>
+        <button class="tab" data-target="js">script.js</button>
+        <span class="spacer"></span>
+        <label class="small">
+          Auto-run
+          <input type="checkbox" id="autoRun" checked />
+        </label>
+      </div>
+
+      <div class="editor-wrap" data-name="html">
+        <div class="editor-toolbar">
+          <span class="label">HTML</span>
+          <div class="right">
+            <button class="btn sm" data-format="html">Format</button>
+            <button class="btn sm" data-reset="html">Reset</button>
+          </div>
+        </div>
+        <textarea id="editor-html" spellcheck="false"></textarea>
+      </div>
+
+      <div class="editor-wrap hidden" data-name="css">
+        <div class="editor-toolbar">
+          <span class="label">CSS</span>
+          <div class="right">
+            <button class="btn sm" data-format="css">Format</button>
+            <button class="btn sm" data-reset="css">Reset</button>
+          </div>
+        </div>
+        <textarea id="editor-css" spellcheck="false"></textarea>
+      </div>
+
+      <div class="editor-wrap hidden" data-name="js">
+        <div class="editor-toolbar">
+          <span class="label">JS</span>
+          <div class="right">
+            <button class="btn sm" data-format="js">Format</button>
+            <button class="btn sm" data-reset="js">Reset</button>
+          </div>
+        </div>
+        <textarea id="editor-js" spellcheck="false"></textarea>
+      </div>
+
+      <div class="resizer vertical" title="Glisser pour redimensionner"></div>
+    </section>
+
+    <section class="pane preview">
+      <div class="preview-toolbar">
+        <span class="label">Aperçu</span>
+        <div class="right">
+          <select id="devicePreset">
+            <option value="responsive">Responsive</option>
+            <option value="375x667">iPhone 8 (375×667)</option>
+            <option value="414x896">iPhone 11 (414×896)</option>
+            <option value="768x1024">iPad (768×1024)</option>
+            <option value="1440x900">Laptop (1440×900)</option>
+          </select>
+          <button id="reloadPreview" class="btn sm">Recharger</button>
+          <button id="openInTab" class="btn sm">Ouvrir dans un onglet</button>
+        </div>
+      </div>
+
+      <div class="preview-frame-wrap">
+        <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin" srcdoc=""></iframe>
+      </div>
+
+      <div class="console">
+        <div class="console-header">
+          <span class="label">Console</span>
+          <div class="right">
+            <button id="clearConsole" class="btn sm">Effacer</button>
+          </div>
+        </div>
+        <div id="consoleOutput" class="console-output"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <div class="status-left">
+      <span id="statusMsg">Prêt</span>
+    </div>
+    <div class="status-right">
+      <span id="lintStatus">Lint: OK</span>
+      <span id="storageStatus">Auto-save</span>
+      <span id="cursorPos">Ligne 1, Col 1</span>
+    </div>
+  </footer>
+
+  <input type="file" id="fileInput" accept="application/json" hidden />
+
+  <script>
+    const q = sel => document.querySelector(sel);
+    const qa = sel => Array.from(document.querySelectorAll(sel));
+
+    const DEFAULTS = {
+      html: `<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mon App</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header><h1>Hello Page Studios</h1></header>
+  <main>
+    <p>Ceci est une preview live.</p>
+    <button id="btn">Clique-moi</button>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>`.trim(),
+      css: `:root { --primary: #5cc8ff; --bg: #0f1216; --text: #e7eef8; }
+body { margin: 0; font-family: system-ui; background: var(--bg); color: var(--text); }
+header { padding: 16px; background: linear-gradient(135deg, rgba(92,200,255,0.2), rgba(154,124,255,0.2)); }
+h1 { margin: 0; }
+main { padding: 16px; }
+button { padding: 10px 14px; border: 0; border-radius: 8px; background: var(--primary); color: #00111f; cursor: pointer; }`.trim(),
+      js: `console.log("Bienvenue dans la console !");
+const btn = document.getElementById("btn");
+if (btn) btn.addEventListener("click", () => {
+  console.log("Bouton cliqué");
+  alert("Hello Page Studios ✨");
+});`.trim()
+    };
+
+    let state = {
+      html: DEFAULTS.html,
+      css: DEFAULTS.css,
+      js: DEFAULTS.js,
+      theme: "dark",
+      autoRun: true
+    };
+
+    const STORAGE_KEY = "ps-web-code-studio";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === "object") {
+          state = { ...state, ...obj };
+        }
+      } catch (e) {
+        console.warn("Load failed", e);
+      }
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setStatus("Projet enregistré");
+        setStorageStatus("Auto-save");
+      } catch (e) {
+        console.error("Save failed", e);
+        setStatus("Erreur d’enregistrement");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      document.body.dataset.theme = state.theme;
+
+      q("#editor-html").value = state.html;
+      q("#editor-css").value = state.css;
+      q("#editor-js").value = state.js;
+      q("#autoRun").checked = state.autoRun;
+
+      bindTabs();
+      bindToolbar();
+      bindPreviewControls();
+      bindEditors();
+      bindResizer();
+      bindShortcuts();
+      bindImportExport();
+      hookConsole();
+
+      if (state.autoRun) runProject();
+      setStatus("Prêt");
+    });
+
+    function bindTabs() {
+      qa(".tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          qa(".tab").forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          const target = tab.dataset.target;
+          qa(".editor-wrap").forEach(w => w.classList.add("hidden"));
+          q(\`.editor-wrap[data-name="\${target}"]\`).classList.remove("hidden");
+        });
+      });
+    }
+
+    function bindToolbar() {
+      q("#toggleTheme").addEventListener("click", () => {
+        state.theme = (state.theme === "dark") ? "light" : "dark";
+        document.body.dataset.theme = state.theme;
+        saveState();
+      });
+
+      q("#newProject").addEventListener("click", () => {
+        if (!confirm("Réinitialiser le projet ?")) return;
+        state.html = DEFAULTS.html; state.css = DEFAULTS.css; state.js = DEFAULTS.js;
+        q("#editor-html").value = state.html;
+        q("#editor-css").value = state.css;
+        q("#editor-js").value = state.js;
+        runProject();
+        saveState();
+      });
+
+      q("#saveProject").addEventListener("click", () => saveState());
+      q("#runProject").addEventListener("click", () => runProject());
+      q("#downloadZip").addEventListener("click", () => downloadZip());
+
+      qa("[data-reset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const name = btn.getAttribute("data-reset");
+          state[name] = DEFAULTS[name];
+          q(\`#editor-\${name}\`).value = state[name];
+          if (state.autoRun) debounce(runProject, 350)();
+          saveState();
+        });
+      });
+
+      qa("[data-format]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const name = btn.getAttribute("data-format");
+          const val = q(\`#editor-\${name}\`).value;
+          q(\`#editor-\${name}\`).value = formatCode(name, val);
+        });
+      });
+
+      q("#autoRun").addEventListener("change", e => {
+        state.autoRun = e.target.checked;
+        saveState();
+      });
+    }
+
+    function bindEditors() {
+      ["html","css","js"].forEach(name => {
+        const ta = q(\`#editor-\${name}\`);
+        ta.addEventListener("input", () => {
+          state[name] = ta.value;
+          lint(name, state[name]);
+          if (state.autoRun) debounce(runProject, 350)();
+          saveState();
+        });
+        ta.addEventListener("keyup", e => updateCursor(e.target));
+        ta.addEventListener("click", e => updateCursor(e.target));
+      });
+    }
+    function updateCursor(textarea) {
+      const pos = textarea.selectionStart || 0;
+      const before = textarea.value.slice(0, pos);
+      const line = (before.match(/\\n/g) || []).length + 1;
+      const col = pos - (before.lastIndexOf("\\n") + 1);
+      q("#cursorPos").textContent = \`Ligne \${line}, Col \${col}\`;
+    }
+
+    function bindPreviewControls() {
+      q("#reloadPreview").addEventListener("click", () => runProject());
+      q("#openInTab").addEventListener("click", () => {
+        const blob = new Blob([composeHTML()], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank");
+        setStatus("Ouvert dans un onglet");
+      });
+
+      q("#devicePreset").addEventListener("change", e => {
+        const val = e.target.value;
+        const frame = q("#previewFrame");
+        if (val === "responsive") {
+          frame.style.width = "100%";
+          frame.style.height = "100%";
+        } else {
+          const [w, h] = val.split("x").map(Number);
+          frame.style.width = w + "px";
+          frame.style.height = h + "px";
+        }
+      });
+    }
+
+    function runProject() {
+      const frame = q("#previewFrame");
+      frame.srcdoc = composeHTML();
+      setStatus("Exécution…");
+      setTimeout(() => setStatus("Aperçu mis à jour"), 200);
+    }
+    function composeHTML() {
+      const html = state.html;
+      const cssTag = \`<style>\\n\${state.css}\\n</style>\`;
+      const jsTag = \`<script>\\n\${wrapUserJS(state.js)}\\n</script>\`;
+      let doc = html;
+      const hasCSSLink = /<link[^>]*stylesheet/i.test(html);
+      const hasJSScript = /<script[^>]*src=/.test(html);
+      if (!hasCSSLink) doc = doc.replace("</head>", cssTag + "\\n</head>");
+      if (!hasJSScript) doc = doc.replace("</body>", jsTag + "\\n</body>");
+      return doc;
+    }
+    function wrapUserJS(jsCode) {
+      return \`
+(function(){
+  const parent = window.parent;
+  const send = (type, args) => {
+    try { parent.postMessage({__ps_console: true, type, args}, "*"); } catch(e){}
+  };
+  ["log","info","warn","error"].forEach(k => {
+    const orig = console[k];
+    console[k] = function(...a){ try { orig.apply(console, a); } catch(e){}; send(k, a); };
+  });
+  window.addEventListener("error", e => send("error", [String(e.message || e)]));
+  try {
+    \${jsCode}
+  } catch (err) {
+    console.error(err && err.stack ? err.stack : String(err));
+  }
+})();\`.trim();
+    }
+
+    function hookConsole() {
+      window.addEventListener("message", e => {
+        const d = e.data;
+        if (!d || !d.__ps_console) return;
+        writeConsole(d.type, d.args.map(a => formatArg(a)).join(" "));
+      });
+    }
+    function writeConsole(type, text) {
+      const out = q("#consoleOutput");
+      const line = document.createElement("div");
+      line.className = \`line \${type}\`;
+      line.textContent = \`[\${type.toUpperCase()}] \${text}\`;
+      out.appendChild(line);
+      out.scrollTop = out.scrollHeight;
+    }
+    function formatArg(a) {
+      if (typeof a === "object") {
+        try { return JSON.stringify(a); } catch { return String(a); }
+      }
+      return String(a);
+    }
+    q("#clearConsole")?.addEventListener("click", () => {
+      q("#consoleOutput").innerHTML = "";
+    });
+
+    function bindResizer() {
+      const resizer = q(".resizer.vertical");
+      const editors = q(".editors");
+      const workspace = q(".workspace");
+      let startX, startWidth;
+      resizer.addEventListener("mousedown", e => {
+        startX = e.clientX;
+        startWidth = editors.getBoundingClientRect().width;
+        document.body.style.cursor = "col-resize";
+        const onMove = ev => {
+          const dx = ev.clientX - startX;
+          const newW = Math.max(280, Math.min(startWidth + dx, workspace.clientWidth - 280));
+          editors.style.flex = \`0 0 \${newW}px\`;
+        };
+        const onUp = () => {
+          document.removeEventListener("mousemove", onMove);
+          document.removeEventListener("mouseup", onUp);
+          document.body.style.cursor = "default";
+        };
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("mouseup", onUp);
+      });
+    }
+
+    function bindShortcuts() {
+      window.addEventListener("keydown", e => {
+        const isMac = navigator.platform.toLowerCase().includes("mac");
+        const mod = isMac ? e.metaKey : e.ctrlKey;
+        if (mod && e.key.toLowerCase() === "s") {
+          e.preventDefault(); saveState();
+        }
+        if (mod && e.key === "Enter") {
+          e.preventDefault(); runProject();
+        }
+      });
+    }
+
+    function bindImportExport() {
+      q("#exportJSON").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "project.json"; a.click();
+        setStatus("Exporté en JSON");
+      });
+
+      const fi = q("#fileInput");
+      q("#importJSON").addEventListener("click", () => fi.click());
+      fi.addEventListener("change", async () => {
+        const file = fi.files[0];
+        if (!file) return;
+        const txt = await file.text();
+        try {
+          const obj = JSON.parse(txt);
+          if (!obj.html || !obj.css || !obj.js) throw new Error("Format invalide");
+          state = { ...state, ...obj };
+          q("#editor-html").value = state.html;
+          q("#editor-css").value = state.css;
+          q("#editor-js").value = state.js;
+          runProject();
+          saveState();
+          setStatus("Projet importé");
+        } catch (err) {
+          setStatus("Échec import");
+          alert("Fichier invalide: " + err.message);
+        } finally {
+          fi.value = "";
+        }
+      });
+    }
+
+    function lint(type, code) {
+      let ok = true, msg = "OK";
+      if (type === "html") {
+        if (!code.includes("<html") || !code.includes("</html>")) {
+          ok = false; msg = "HTML manquant <html> ou </html>";
+        }
+      }
+      if (type === "css") {
+        const open = (code.match(/{/g) || []).length;
+        const close = (code.match(/}/g) || []).length;
+        if (open !== close) { ok = false; msg = "Accolades non équilibrées"; }
+      }
+      if (type === "js") {
+        try { new Function(code); } catch (e) { ok = false; msg = e.message; }
+      }
+      q("#lintStatus").textContent = \`Lint: \${ok ? "OK" : msg}\`;
+      return ok;
+    }
+
+    function formatCode(type, val) {
+      if (type === "html") {
+        return val.replace(/></g, ">\\n<");
+      }
+      if (type === "css") {
+        return val
+          .replace(/;\\s*/g, ";\\n  ")
+          .replace(/{\\s*/g, "{\\n  ")
+          .replace(/}\\s*/g, "\\n}\\n");
+      }
+      if (type === "js") {
+        return val.replace(/;\\s*/g, ";\\n");
+      }
+      return val;
+    }
+
+    function setStatus(text) { q("#statusMsg").textContent = text; }
+    function setStorageStatus(text) { q("#storageStatus").textContent = text; }
+
+    async function downloadZip() {
+      const files = {
+        "index.html": state.html,
+        "styles.css": state.css,
+        "script.js": state.js
+      };
+      const zip = buildZip(files);
+      const blob = new Blob([zip], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "project.zip"; a.click();
+      setStatus("ZIP téléchargé");
+    }
+
+    function buildZip(fileMap) {
+      const encoder = new TextEncoder();
+      const entries = [];
+      let offset = 0;
+      const push = (arr, bytes) => { for (let b of bytes) arr.push(b); };
+      function strDOSDateTime(date = new Date()) {
+        const time =
+          (date.getHours() << 11) |
+          (date.getMinutes() << 5) |
+          (Math.floor(date.getSeconds() / 2));
+        const dosDate =
+          ((date.getFullYear() - 1980) << 9) |
+          ((date.getMonth() + 1) << 5) |
+          (date.getDate());
+        return { time, date: dosDate };
+      }
+      const central = [];
+      for (const [name, content] of Object.entries(fileMap)) {
+        const nameBytes = encoder.encode(name);
+        const dataBytes = encoder.encode(content);
+        const crc = crc32(dataBytes);
+        const { time, date } = strDOSDateTime();
+
+        const local = [];
+        push(local, [0x50,0x4b,0x03,0x04]);
+        push(local, [20,0,0,0]);
+        push(local, [0,0]);
+        push(local, uint16(time)); push(local, uint16(date));
+        push(local, uint32(crc));
+        push(local, uint32(dataBytes.length));
+        push(local, uint32(dataBytes.length));
+        push(local, uint16(nameBytes.length));
+        push(local, uint16(0));
+        push(local, Array.from(nameBytes));
+        push(local, Array.from(dataBytes));
+        entries.push(...local);
+
+        const cd = [];
+        push(cd, [0x50,0x4b,0x01,0x02]);
+        push(cd, [20,0,20,0,0,0,0,0]);
+        push(cd, uint16(time)); push(cd, uint16(date));
+        push(cd, uint32(crc));
+        push(cd, uint32(dataBytes.length));
+        push(cd, uint32(dataBytes.length));
+        push(cd, uint16(nameBytes.length));
+        push(cd, uint16(0));
+        push(cd, uint16(0));
+        push(cd, uint16(0));
+        push(cd, uint16(0));
+        push(cd, uint32(0));
+        push(cd, uint32(offset));
+        push(cd, Array.from(nameBytes));
+        central.push({ bytes: cd });
+        offset += local.length;
+      }
+      const centralBytes = [];
+      for (const c of central) push(centralBytes, c.bytes);
+      const end = [];
+      push(end, [0x50,0x4b,0x05,0x06]);
+      push(end, uint16(0)); push(end, uint16(0));
+      push(end, uint16(Object.keys(fileMap).length));
+      push(end, uint16(Object.keys(fileMap).length));
+      push(end, uint32(centralBytes.length));
+      push(end, uint32(entries.length));
+      push(end, uint16(0));
+      return new Uint8Array([...entries, ...centralBytes, ...end]);
+    }
+    function uint16(n) { return [n & 0xff, (n >> 8) & 0xff]; }
+    function uint32(n) { return [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >> 24) & 0xff]; }
+    function crc32(bytes) {
+      let table = crc32.table;
+      if (!table) {
+        table = new Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let j = 0; j < 8; j++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          table[i] = c >>> 0;
+        }
+        crc32.table = table;
+      }
+      let crc = 0 ^ -1;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 0xff];
+      }
+      return (crc ^ -1) >>> 0;
+    }
+
+    // Simple debounce
+    function debounce(fn, ms) {
+      let t;
+      return () => { clearTimeout(t); t = setTimeout(fn, ms); };
+    }
+  </script>
+</body>
+</html>
